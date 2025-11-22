@@ -1,0 +1,1333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Report Analysis Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+    <style>
+        /* Responsive chart container styling */
+        .chart-container { 
+            position: relative; 
+            width: 100%; 
+            max-width: 600px; 
+            margin-left: auto; 
+            margin-right: auto; 
+            height: 350px; 
+            max-height: 400px; 
+        } 
+        @media (min-width: 768px) { 
+            .chart-container { 
+                height: 400px; 
+            } 
+        }
+        /* Custom styles for pre-formatted output */
+        .llm-output {
+            white-space: pre-wrap;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+        }
+        .loading-spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3b82f6;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800">
+
+    <!-- Header & Navigation -->
+    <header class="bg-white shadow-md sticky top-0 z-10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center">
+            <h1 class="text-2xl font-bold text-gray-900">Report Synthesis Dashboard</h1>
+            <nav>
+                <ul id="main-nav" class="flex space-x-2 sm:space-x-4 lg:space-x-6">
+                    <li><a href="#summary" class="nav-link text-sm sm:text-lg font-medium text-blue-600 hover:text-blue-800 transition duration-150" data-section="summary">Summary 🚀</a></li>
+                    <li><a href="#metrics" class="nav-link text-sm sm:text-lg font-medium text-gray-600 hover:text-blue-600 transition duration-150" data-section="metrics">Metrics 📊</a></li>
+                    <li><a href="#analysis" class="nav-link text-sm sm:text-lg font-medium text-gray-600 hover:text-blue-600 transition duration-150" data-section="analysis">Analysis 🔍</a></li>
+                    <li><a href="#findings" class="nav-link text-sm sm:text-lg font-medium text-gray-600 hover:text-blue-600 transition duration-150" data-section="findings">Insights ✨</a></li>
+                    <li><a href="#predictor" class="nav-link text-sm sm:text-lg font-medium text-gray-600 hover:text-blue-600 transition duration-150" data-section="predictor">ETA Predictor 🤖</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8">
+        
+        <!-- SECTION 1: Summary -->
+        <section id="summary" class="section-content pt-4 pb-8 mb-8">
+            <h2 class="text-3xl font-extrabold text-gray-900 mb-6 border-b pb-2">1. Overview and Key Findings</h2>
+            <p class="text-lg text-gray-600 mb-8">This section provides a **high-level summary** of the report's core message, key quantitative results, and background context. Use the navigation bar above to explore detailed metrics and analysis.</p>
+
+            <!-- Summary Cards -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6 mb-8">
+                <div class="bg-white p-4 md:p-6 rounded-xl shadow-lg border-l-4 border-blue-500">
+                    <p class="text-xs sm:text-sm font-semibold text-gray-500">Total Participants</p>
+                    <p class="text-2xl sm:text-4xl font-bold text-gray-900 mt-1" id="stat-total">1,245</p>
+                </div>
+                <div class="bg-white p-4 md:p-6 rounded-xl shadow-lg border-l-4 border-amber-500">
+                    <p class="text-xs sm:text-sm font-semibold text-gray-500">Primary Growth Metric</p>
+                    <p class="text-2xl sm:text-4xl font-bold text-gray-900 mt-1" id="stat-growth">+18.2%</p>
+                </div>
+                <div class="bg-white p-4 md:p-6 rounded-xl shadow-lg border-l-4 border-green-500">
+                    <p class="text-xs sm:text-sm font-semibold text-gray-500">Confidence Index</p>
+                    <p class="text-2xl sm:text-4xl font-bold text-gray-900 mt-1" id="stat-confidence">92/100</p>
+                </div>
+                <div class="bg-white p-4 md:p-6 rounded-xl shadow-lg border-l-4 border-red-500">
+                    <p class="text-xs sm:text-sm font-semibold text-gray-500">Key Risk Factor Score</p>
+                    <p class="text-2xl sm:text-4xl font-bold text-gray-900 mt-1" id="stat-risk">4.5</p>
+                </div>
+            </div>
+            
+            <div class="bg-white p-6 rounded-xl shadow-inner border border-gray-200">
+                <div class="flex justify-between items-start mb-3">
+                    <h3 class="text-xl font-semibold">Report's Core Conclusion</h3>
+                    <button id="draft-email-btn" class="flex items-center space-x-2 px-3 py-1 bg-purple-100 text-purple-700 rounded-lg hover:bg-purple-200 transition duration-150 text-sm font-medium whitespace-nowrap">
+                        <span class="loading-spinner hidden"></span>
+                        <span>✨ Draft Email Summary</span>
+                    </button>
+                </div>
+                
+                <p id="core-conclusion-text" class="text-gray-700 mb-4">The study confirms a **strong positive correlation** between investment in digital training and overall organizational efficiency, suggesting a critical path for future strategy. However, the geographic disparity in adoption rates requires targeted interventions, detailed in Section 4.</p>
+            
+                <!-- LLM Output for Email Draft -->
+                <div id="email-draft-output" class="hidden mt-4 p-4 bg-purple-50 border border-purple-200 rounded-lg">
+                    <h4 class="text-lg font-semibold text-purple-800 mb-2">Generated Email Draft:</h4>
+                    <p id="draft-content" class="text-gray-700 llm-output"></p>
+                </div>
+            </div>
+        </section>
+
+        <hr class="border-gray-300">
+
+        <!-- SECTION 2: Metrics and Visualization Controls -->
+        <section id="metrics" class="section-content hidden pt-4 pb-8 mb-8">
+            <h2 class="text-3xl font-extrabold text-gray-900 mb-6 border-b pb-2">2. Data Visualizations and Metrics</h2>
+            <p class="text-lg text-gray-600 mb-6">Explore the **quantitative data** by using the selector below. This data includes key performance indicators (KPIs) and operational results across different segments of the report.</p>
+
+            <!-- Control Panel -->
+            <div class="bg-white p-5 rounded-xl shadow-md flex flex-col md:flex-row items-center space-y-3 md:space-y-0 md:space-x-6 mb-8">
+                <label for="metric-selector" class="block text-base font-medium text-gray-700 whitespace-nowrap">Select Segment for Comparison:</label>
+                <select id="metric-selector" class="block w-full md:w-auto p-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 bg-gray-50">
+                    <option value="A">Segment A: Tech & Innovation</option>
+                    <option value="B">Segment B: Operations & Logistics</option>
+                    <option value="C">Segment C: Financial Services</option>
+                </select>
+                <span id="update-status" class="text-sm text-gray-500 ml-auto">Chart updated.</span>
+            </div>
+
+            <!-- Chart Grid -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                
+                <!-- Chart 1: Bar Chart -->
+                <div class="bg-white p-6 rounded-xl shadow-lg flex flex-col items-center">
+                    <h3 class="text-xl font-semibold mb-4 text-center">Performance Comparison by Key Metric</h3>
+                    <p class="text-sm text-gray-500 mb-4">Metric 1 vs Metric 2 based on selected Segment.</p>
+                    <div class="chart-container">
+                        <canvas id="barChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Chart 2: Line Chart -->
+                <div class="bg-white p-6 rounded-xl shadow-lg flex flex-col items-center">
+                    <h3 class="text-xl font-semibold mb-4 text-center">Trend Over Time (Simulated Quarters)</h3>
+                    <p class="text-sm text-gray-500 mb-4">Visualizing the trend for the selected Segment over four quarters.</p>
+                    <div class="chart-container">
+                        <canvas id="lineChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <hr class="border-gray-300">
+        
+        <!-- SECTION 3: Analysis and Frameworks -->
+        <section id="analysis" class="section-content hidden pt-4 pb-8 mb-8">
+            <h2 class="text-3xl font-extrabold text-gray-900 mb-6 border-b pb-2">3. Structural Analysis and Frameworks</h2>
+            <p class="text-lg text-gray-600 mb-6">This section presents the **frameworks and methodologies** used in the report, allowing users to understand the structure of the data and findings (e.g., a simple conceptual matrix or process flow).</p>
+            
+            <div class="bg-white p-6 rounded-xl shadow-lg">
+                <h3 class="text-xl font-semibold mb-4">The Four-Stage Impact Model</h3>
+                <p class="text-sm text-gray-600 mb-6">Click on a stage to read the detailed report commentary on its impact and methodology within the study.</p>
+                
+                <!-- Interactive Process Diagram (HTML/CSS) -->
+                <div id="model-stages" class="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+                    <div class="stage-item p-4 rounded-lg cursor-pointer bg-blue-100 hover:bg-blue-200 transition duration-200" data-stage="stage1">
+                        <p class="text-lg font-bold text-blue-800">1. Foundation</p>
+                        <p class="text-sm text-blue-600">Setup & Readiness</p>
+                    </div>
+                    <div class="stage-item p-4 rounded-lg cursor-pointer bg-gray-100 hover:bg-gray-200 transition duration-200" data-stage="stage2">
+                        <p class="text-lg font-bold text-gray-800">2. Implementation</p>
+                        <p class="text-sm text-gray-600">Pilot & Rollout</p>
+                    </div>
+                    <div class="stage-item p-4 rounded-lg cursor-pointer bg-gray-100 hover:bg-gray-200 transition duration-200" data-stage="stage3">
+                        <p class="text-lg font-bold text-gray-800">3. Scaling</p>
+                        <p class="text-sm text-gray-600">Growth & Adoption</p>
+                    </div>
+                    <div class="stage-item p-4 rounded-lg cursor-pointer bg-gray-100 hover:bg-gray-200 transition duration-200" data-stage="stage4">
+                        <p class="text-lg font-bold text-gray-800">4. Optimization</p>
+                        <p class="text-sm text-gray-600">Refinement & ROI</p>
+                    </div>
+                </div>
+
+                <div id="stage-detail-panel" class="mt-6 p-4 bg-gray-50 border border-gray-200 rounded-lg">
+                    <h4 class="text-lg font-semibold mb-2" id="stage-title">Select a Stage Above</h4>
+                    <p class="text-gray-700" id="stage-description">Click on any of the four stages to see the detailed qualitative analysis and findings related to that part of the methodology.</p>
+                </div>
+            </div>
+        </section>
+
+        <hr class="border-gray-300">
+
+        <!-- SECTION 4: Qualitative Insights -->
+        <section id="findings" class="section-content hidden pt-4 pb-8 mb-8">
+            <h2 class="text-3xl font-extrabold text-gray-900 mb-6 border-b pb-2">4. Key Qualitative Insights & Commentary</h2>
+            <p class="text-lg text-gray-600 mb-6">Review the **qualitative findings** and observations from the field research. These insights provide context for the quantitative metrics.</p>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                
+                <!-- Finding 1 (Target for LLM analysis) -->
+                <div class="bg-white p-5 rounded-xl shadow-lg">
+                    <h3 class="text-xl font-bold text-amber-600 mb-2">Observation: The Engagement Gap</h3>
+                    <p id="finding-text" class="text-gray-700 mb-3">A significant finding revealed that users in rural regions showed **25% lower initial engagement** with the new platforms compared to urban areas. This suggests cultural or infrastructure barriers not captured by the main KPIs.</p>
+                    
+                    <button id="generate-implication-btn" class="flex items-center space-x-2 px-3 py-1 bg-sky-100 text-sky-700 rounded-lg hover:bg-sky-200 transition duration-150 text-sm font-medium">
+                        <span class="loading-spinner hidden"></span>
+                        <span>✨ Generate Strategic Implication</span>
+                    </button>
+                    
+                    <!-- LLM Output for Strategic Implication -->
+                    <div id="implication-output" class="hidden mt-4 p-4 bg-sky-50 border border-sky-200 rounded-lg">
+                        <h4 class="text-lg font-semibold text-sky-800 mb-2">LLM Implication:</h4>
+                        <p id="implication-content" class="text-gray-700"></p>
+                    </div>
+                </div>
+
+                <!-- Finding 2 -->
+                <div class="bg-white p-5 rounded-xl shadow-lg">
+                    <h3 class="text-xl font-bold text-green-600 mb-2">Best Practice: Peer-Led Training</h3>
+                    <p class="text-gray-700">Case studies indicated that rollouts adopting a **peer-led training approach** achieved a success rate 1.5 times higher. This highlights the importance of social learning over standardized digital modules.</p>
+                </div>
+            </div>
+        </section>
+
+        <hr class="border-gray-300">
+
+        <!-- SECTION 5: ETA Predictor Application (Updated with Location Names) -->
+        <section id="predictor" class="section-content hidden pt-4 pb-8 mb-8">
+            <h2 class="text-3xl font-extrabold text-gray-900 mb-6 border-b pb-2">5. Live ETA Predictor 🤖 (Location-Based)</h2>
+            <p class="text-lg text-gray-600 mb-6">This client-side simulation uses a large dataset of **over 100 popular Mysore locations** and their coordinates for accurate distance calculation to predict the Estimated Time of Arrival (ETA).</p>
+
+            <div class="bg-white p-6 rounded-xl shadow-lg border border-indigo-200">
+                <form id="prediction-form">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        
+                        <!-- USER LOCATION INPUTS -->
+                        <div class="md:col-span-3 pb-4 border-b border-indigo-100">
+                            <h3 class="text-xl font-semibold text-indigo-700 mb-3">Your Pickup Location (Starting Point)</h3>
+                            
+                            <!-- Location Dropdown -->
+                            <div class="mb-3">
+                                <label for="user_location_name" class="block text-sm font-medium text-gray-700">Select Location (Over 100 options)</label>
+                                <select id="user_location_name" name="user_location_name" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 bg-gray-50">
+                                    <!-- Options populated by JS (Mysore Areas) -->
+                                </select>
+                            </div>
+
+                            <!-- GPS Fallback/Alternative -->
+                            <button type="button" id="get-location-btn" class="w-full px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 transition duration-150">
+                                OR Use My Current GPS Location
+                            </button>
+                            <!-- Hidden fields to store the active coordinates for calculation -->
+                            <input type="hidden" id="active_user_lat" value="12.3082">
+                            <input type="hidden" id="active_user_lon" value="76.6548">
+                            
+                            <!-- ACTIVE COORDINATES DISPLAY (Updated to show detected name) -->
+                            <p id="current_coord_display" class="mt-2 text-sm text-gray-600 text-center font-medium bg-indigo-50 p-2 rounded border border-indigo-100">
+                                Active Coordinates: Lat 12.3082, Lon 76.6548 (Default)
+                            </p>
+
+                        </div>
+
+                        <!-- RESTAURANT LOCATION INPUTS -->
+                        <div class="md:col-span-3 pt-4 pb-4 border-b border-indigo-100">
+                            <h3 class="text-xl font-semibold text-indigo-700 mb-3">Restaurant Location (Destination)</h3>
+                            
+                            <!-- Location Dropdown -->
+                            <label for="rest_location_name" class="block text-sm font-medium text-gray-700">Select Restaurant Location (100 Options)</label>
+                            <select id="rest_location_name" name="rest_location_name" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 bg-gray-50">
+                                <!-- Options populated by JS (100 Restaurants) -->
+                            </select>
+                            <input type="hidden" id="active_rest_lat" value="12.3050">
+                            <input type="hidden" id="active_rest_lon" value="76.6500">
+                        </div>
+                        
+                        <!-- CALCULATED DISTANCE -->
+                        <div class="md:col-span-1">
+                            <label for="distance_km" class="block text-sm font-medium text-gray-700">Calculated Distance (km)</label>
+                            <input type="number" step="0.1" id="distance_km" name="distance_km" readonly class="mt-1 block w-full rounded-md border-gray-300 bg-yellow-100 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 font-bold text-lg" value="0.0">
+                        </div>
+
+                        <!-- PREPARATION TIME -->
+                        <div class="md:col-span-1">
+                            <label for="prep_time_min" class="block text-sm font-medium text-gray-700">Preparation Time (min)</label>
+                            <input type="number" step="1" id="prep_time_min" name="prep_time_min" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2" value="15">
+                        </div>
+
+                        <!-- TRAFFIC LEVEL -->
+                        <div class="md:col-span-1">
+                            <label for="traffic_level" class="block text-sm font-medium text-gray-700">Traffic Level</label>
+                            <select id="traffic_level" name="traffic_level" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 bg-gray-50">
+                                <option value="low">Low</option>
+                                <option value="medium" selected>Medium</option>
+                                <option value="high">High</option>
+                            </select>
+                        </div>
+                        
+                        <!-- Delivery Speed Rating (Integer) -->
+                        <div class="md:col-span-1">
+                            <label for="delivery_speed_rating" class="block text-sm font-medium text-gray-700">Delivery Speed Rating (1-10)</label>
+                            <input type="number" min="1" max="10" id="delivery_speed_rating" name="delivery_speed_rating" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2" value="6">
+                        </div>
+                        <!-- Weather Description (Text/Full width) -->
+                        <div class="md:col-span-2">
+                            <label for="weather_desc" class="block text-sm font-medium text-gray-700">Weather/Conditions Description (e.g., 'light rain', 'clear sunny skies')</label>
+                            <input type="text" id="weather_desc" name="weather_desc" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2" value="light rain, some wind">
+                        </div>
+                        
+                        <!-- Buttons -->
+                        <div class="md:col-span-3 pt-4 flex flex-col sm:flex-row space-y-3 sm:space-y-0 sm:space-x-4">
+                            <button type="submit" id="predict-button" class="flex-1 px-4 py-2 border border-transparent rounded-md shadow-sm text-base font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition duration-150">
+                                Predict ETA
+                            </button>
+                            <button type="button" id="retrain-button" class="sm:w-auto px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-indigo-700 bg-indigo-100 hover:bg-indigo-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition duration-150">
+                                (Simulate) Retrain Model
+                            </button>
+                        </div>
+                    </div>
+                </form>
+
+                <!-- Prediction Output -->
+                <div id="prediction-output" class="mt-8 pt-4 border-t border-gray-200 hidden">
+                    <h4 class="text-xl font-semibold mb-3 text-indigo-700">Prediction Results (Client-Side)</h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div class="bg-indigo-50 p-4 rounded-lg">
+                            <p class="text-sm font-medium text-indigo-500">Predicted ETA</p>
+                            <p class="text-3xl font-bold text-indigo-900 mt-1"><span id="predicted-time">--</span> min</p>
+                        </div>
+                        <div class="bg-green-50 p-4 rounded-lg">
+                            <p class="text-sm font-medium text-green-500">Model Confidence (R²)</p>
+                            <p class="text-3xl font-bold text-green-900 mt-1"><span id="predicted-confidence">0.865</span>%</p>
+                        </div>
+                        <div class="bg-yellow-50 p-4 rounded-lg">
+                            <p class="text-sm font-medium text-yellow-500">Distance Used</p>
+                            <p class="text-3xl font-bold text-yellow-900 mt-1"><span id="distance-used">--</span> km</p>
+                        </div>
+                    </div>
+                    <p id="prediction-message" class="mt-3 text-sm text-gray-600 italic"></p>
+                </div>
+                
+                <!-- Status/Error Message Box -->
+                <div id="status-message" class="mt-4 p-3 rounded-md hidden"></div>
+            </div>
+        </section>
+
+    </main>
+    
+    <!-- Footer/Recommendations -->
+    <footer class="bg-gray-200 mt-8 py-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <h3 class="text-2xl font-bold mb-4 text-gray-800">Summary & Recommendations</h3>
+            <p class="text-gray-700">The final recommendations focus on leveraging the peer-led training success and addressing the geographic disparity identified in the qualitative findings. Future efforts must prioritize localized support infrastructure and a community-centric approach to increase organizational efficiency metrics.</p>
+        </div>
+    </footer>
+
+    <script>
+        
+        // --- API & LLM Configuration ---
+        const API_URL = window.location.origin; 
+        const GEMINI_API_KEY = "";
+        const GEMINI_MODEL_NAME = "gemini-2.5-flash-preview-09-2025";
+        const GEMINI_API_URL = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL_NAME}:generateContent`;
+        const MAX_RETRIES = 5;
+
+        // --- Core Dashboard Data (static data remains the same) ---
+        const REPORT_DATA = {
+            summary: {
+                statTotal: '1,245',
+                statGrowth: '+18.2%',
+                statConfidence: '92/100',
+                statRisk: '4.5',
+                conclusion: 'The study confirms a **strong positive correlation** between investment in digital training and overall organizational efficiency, suggesting a critical path for future strategy. However, the geographic disparity in adoption rates requires targeted interventions, detailed in Section 4.'
+            },
+            metrics: {
+                A: { // Segment A: Tech & Innovation
+                    label: 'Tech & Innovation',
+                    metric1: [55, 62, 58, 65], 
+                    metric2: [70, 75, 80, 85], 
+                    trend: [120, 135, 145, 160] 
+                },
+                B: { // Segment B: Operations & Logistics
+                    label: 'Operations & Logistics',
+                    metric1: [40, 45, 48, 50],
+                    metric2: [60, 65, 70, 72],
+                    trend: [95, 100, 105, 110]
+                },
+                C: { // Segment C: Financial Services
+                    label: 'Financial Services',
+                    metric1: [75, 70, 68, 72],
+                    metric2: [85, 90, 92, 95],
+                    trend: [150, 145, 155, 165]
+                }
+            },
+            analysis: {
+                stage1: {
+                    title: '1. Foundation: Setup & Readiness',
+                    description: 'Analysis shows that 60% of project delays occurred during the Foundation phase due to incomplete infrastructure readiness assessments. Successful segments dedicated 3 weeks to this stage.'
+                },
+                stage2: {
+                    title: '2. Implementation: Pilot & Rollout',
+                    description: 'Key finding: Peer-led training dramatically accelerated user adoption during the Implementation phase. This correlates strongly with the low risk scores seen in Segment B (Operations & Logistics).'
+                },
+                stage3: {
+                    title: '3. Scaling: Growth & Adoption',
+                    description: 'The Scaling phase revealed the largest performance gap between urban and rural centers. Without targeted support in Stage 2, growth stagnated prematurely in 40% of locations.'
+                },
+                stage4: {
+                    title: '4. Optimization: Refinement & ROI',
+                    description: 'Optimization efforts focused on automated reporting yielded a 25% reduction in manual data processing time. This confirms the initial hypothesis regarding long-term cost savings and efficiency gains.'
+                }
+            }
+        };
+
+        // --- MYSORE LOCATION DATA (Expanded to over 100 popular areas) ---
+        const MYSORE_LOCATIONS = {
+            'Central Mysore (K R Circle)': { lat: 12.3082, lon: 76.6548 },
+            'Gokulam': { lat: 12.3276, lon: 76.6214 },
+            'Jayanagar': { lat: 12.2858, lon: 76.6346 },
+            'Kuvempunagar': { lat: 12.2713, lon: 76.6373 },
+            'Vijayanagar 1st Stage': { lat: 12.3409, lon: 76.6111 },
+            'Lalith Mahal Palace Road': { lat: 12.2892, lon: 76.6851 },
+            'Dattagalli': { lat: 12.2705, lon: 76.6698 },
+            'JP Nagar': { lat: 12.2618, lon: 76.6521 },
+            'Yadavagiri': { lat: 12.3204, lon: 76.6359 },
+            'V V Mohalla': { lat: 12.3160, lon: 76.6430 },
+            'Nazarbad': { lat: 12.3015, lon: 76.6580 },
+            'Saraswathipuram': { lat: 12.3085, lon: 76.6325 },
+            'Chamundipuram': { lat: 12.2960, lon: 76.6430 },
+            'Bannimantap': { lat: 12.3278, lon: 76.6617 },
+            'Bogadi': { lat: 12.2850, lon: 76.5925 },
+            'T Narasipura Road Junction': { lat: 12.2989, lon: 76.6775 },
+            'KRS Road': { lat: 12.3450, lon: 76.6400 },
+            'Hootagalli': { lat: 12.3290, lon: 76.5890 },
+            'Ilavala': { lat: 12.3380, lon: 76.5650 },
+            'Srirampura': { lat: 12.2890, lon: 76.6210 },
+            'Alanahalli': { lat: 12.2650, lon: 76.6950 },
+            'Ramakrishna Nagar': { lat: 12.2580, lon: 76.6410 },
+            'Gandhinagar': { lat: 12.3150, lon: 76.6500 },
+            'Mandakalli Airport Area': { lat: 12.2470, lon: 76.6690 },
+            'Kergalli': { lat: 12.3050, lon: 76.5850 },
+            'Metagalli': { lat: 12.3210, lon: 76.6710 },
+            'Belavadi': { lat: 12.3550, lon: 76.5900 },
+            'Kukkarahalli Lake Area': { lat: 12.3150, lon: 76.6400 },
+            'Shivarampet': { lat: 12.3050, lon: 76.6530 },
+            'Devaraja Mohalla': { lat: 12.3080, lon: 76.6450 },
+            'Tilak Nagar': { lat: 12.2850, lon: 76.6550 },
+            'Ashokapuram': { lat: 12.2800, lon: 76.6500 },
+            'Lashkar Mohalla': { lat: 12.3030, lon: 76.6600 },
+            'Mandya Circle': { lat: 12.2950, lon: 76.6650 },
+            'Mysore East': { lat: 12.2900, lon: 76.6750 },
+            'Manandavadi Road': { lat: 12.2600, lon: 76.6350 },
+            'Hinkal': { lat: 12.3090, lon: 76.5900 },
+            'Ring Road Junction (Columbia Asia)': { lat: 12.3010, lon: 76.6150 },
+            'Nanjangud Road': { lat: 12.2700, lon: 76.6700 },
+            'Gungral Chhatra': { lat: 12.3350, lon: 76.6500 },
+            'Sharada Devi Nagar': { lat: 12.2650, lon: 76.6480 },
+            'Kantharaja Urs Road': { lat: 12.3110, lon: 76.6290 },
+            'Giri Darshini': { lat: 12.2730, lon: 76.6550 },
+            'R M P Road': { lat: 12.2550, lon: 76.6600 },
+            'Vijayanagar 2nd Stage': { lat: 12.3480, lon: 76.6050 },
+            'Vijayanagar 3rd Stage': { lat: 12.3500, lon: 76.6200 },
+            'Vijayanagar 4th Stage': { lat: 12.3520, lon: 76.6150 },
+            'Deepanagar': { lat: 12.2600, lon: 76.6550 },
+            'J C Nagar': { lat: 12.3250, lon: 76.6550 },
+            'T K Layout': { lat: 12.2900, lon: 76.6150 },
+            'K P Agrahara': { lat: 12.3000, lon: 76.6600 },
+            'Siddhartha Layout': { lat: 12.2900, lon: 76.6700 },
+            'N R Mohalla': { lat: 12.3180, lon: 76.6600 },
+            'Krishnaraja Mohalla (K R Mohalla)': { lat: 12.3120, lon: 76.6500 },
+            'Mysore Palace Area': { lat: 12.3060, lon: 76.6550 },
+            'Bus Stand Area (Suburban)': { lat: 12.3120, lon: 76.6600 },
+            'Railway Station Area': { lat: 12.3180, lon: 76.6650 },
+            'Maharaja College Road': { lat: 12.3080, lon: 76.6600 },
+            'Kuvempu Road': { lat: 12.3200, lon: 76.6300 },
+            'B M Road Junction': { lat: 12.3300, lon: 76.6000 },
+            'Yelwal': { lat: 12.3500, lon: 76.5500 },
+            'Chamundi Hill Foot': { lat: 12.2850, lon: 76.6780 },
+            'Tavara Kere': { lat: 12.3350, lon: 76.6050 },
+            'Ganga Nagar': { lat: 12.2780, lon: 76.6750 },
+            'Subbarayanakere': { lat: 12.3000, lon: 76.6500 },
+            'Gayathripuram': { lat: 12.2950, lon: 76.6850 },
+            'Hootagalli Industrial Area': { lat: 12.3200, lon: 76.5750 },
+            'Vijayanagar Water Tank Area': { lat: 12.3450, lon: 76.6180 },
+            'Hebbal Industrial Area': { lat: 12.3500, lon: 76.6600 },
+            'Vidyaranyapuram': { lat: 12.2600, lon: 76.6600 },
+            'Rajiv Nagar': { lat: 12.2700, lon: 76.6800 },
+            'Sharadadevi Nagar': { lat: 12.2650, lon: 76.6400 },
+            'K R S Agrahara': { lat: 12.3020, lon: 76.6500 },
+            'Old Mysore Road': { lat: 12.3100, lon: 76.6700 },
+            'Ring Road (Near Infosys)': { lat: 12.3250, lon: 76.6800 },
+            'J P Nagar 2nd Stage': { lat: 12.2650, lon: 76.6550 },
+            'Vijayanagar 5th Stage': { lat: 12.3550, lon: 76.6100 },
+            'Siddalingapura': { lat: 12.3300, lon: 76.6800 },
+            'Manasagangothri Campus': { lat: 12.3100, lon: 76.6350 },
+            'Gokulam 3rd Stage': { lat: 12.3250, lon: 76.6250 },
+            'Hunsur Road Junction (Columbia Asia)': { lat: 12.3000, lon: 76.6100 },
+            'Kesare': { lat: 12.3200, lon: 76.6750 },
+            'Tavarekere Layout': { lat: 12.2900, lon: 76.6800 },
+            'Bandipalya': { lat: 12.2750, lon: 76.6900 },
+            'Mahadevapura Road': { lat: 12.2850, lon: 76.6950 },
+            'Kottara': { lat: 12.2950, lon: 76.6000 },
+            'Ganapathy Sachchidananda Ashram': { lat: 12.3050, lon: 76.6750 },
+            'K R Hospital Area': { lat: 12.3050, lon: 76.6650 },
+            'Chamarajapuram': { lat: 12.2950, lon: 76.6350 },
+            'Siddartha Nagar': { lat: 12.2750, lon: 76.6650 },
+            'Udayagiri': { lat: 12.3150, lon: 76.6800 },
+            'Kyathamara Halli': { lat: 12.3250, lon: 76.6700 },
+            'Lok Nayak Nagar': { lat: 12.2500, lon: 76.6500 },
+            'Vivekananda Nagar': { lat: 12.2700, lon: 76.6600 },
+            'Kuvempu Nagar North': { lat: 12.2800, lon: 76.6300 },
+            'T Narsipura Town': { lat: 12.2200, lon: 76.9000 },
+            'B M Shree Nagar': { lat: 12.2680, lon: 76.6850 },
+            'Hebbal 2nd Stage': { lat: 12.3550, lon: 76.6550 },
+            'J P Nagar 3rd Stage': { lat: 12.2620, lon: 76.6600 },
+            'Sathagalli': { lat: 12.2950, lon: 76.6950 },
+            'Mandi Mohalla': { lat: 12.3100, lon: 76.6580 },
+            'Gokulam 2nd Stage': { lat: 12.3300, lon: 76.6200 },
+            'Vijayanagar 2nd Stage West': { lat: 12.3400, lon: 76.6000 },
+            'K G Koppal': { lat: 12.3200, lon: 76.6450 },
+            'Vishweshwara Nagar': { lat: 12.2850, lon: 76.6600 }
+        };
+
+        // --- SIMULATED 100 RESTAURANT LOCATION DATA (Destination, kept for diversity) ---
+        const RESTAURANT_LOCATIONS = {
+            'Mysore Biryani Palace, Kuvempunagar': { lat: 12.2754, lon: 76.6358 },
+            'Gokulam Grand Sweets & Bakery': { lat: 12.3301, lon: 76.6225 },
+            'Hotel RRR (Near Railway Station)': { lat: 12.3168, lon: 76.6666 },
+            'The Old House, V V Mohalla': { lat: 12.3121, lon: 76.6439 },
+            'Depth N Brew, Gokulam': { lat: 12.3259, lon: 76.6200 },
+            'Chutney Hotel, Jayanagar': { lat: 12.2880, lon: 76.6351 },
+            'Malabar Mess, Kuvempunagar': { lat: 12.2680, lon: 76.6385 },
+            'Green Leaf, Vijayanagar': { lat: 12.3421, lon: 76.6120 },
+            'Ambika Darshan, Nazarbad': { lat: 12.3033, lon: 76.6582 },
+            'Cafe Aramane, Palace Road': { lat: 12.3005, lon: 76.6599 },
+            'Mythri Restaurant, Kuvempunagar': { lat: 12.2730, lon: 76.6390 },
+            'Tapas Wine Bar, Vijayanagar': { lat: 12.3395, lon: 76.6095 },
+            'Om Shanthi, Lashkar Mohalla': { lat: 12.3088, lon: 76.6521 },
+            'Vinayaka Mylari, Nazarbad': { lat: 12.2989, lon: 76.6622 },
+            'Tiger Trail, Jayanagar': { lat: 12.2865, lon: 76.6325 },
+            'Moksha Cafe, Gokulam': { lat: 12.3260, lon: 76.6189 },
+            'Dosa Corner, Kuvempunagar': { lat: 12.2705, lon: 76.6365 },
+            'Maharaja Restaurant, R R Nagar': { lat: 12.3015, lon: 76.6680 },
+            'Sagar Fast Food, Vijayanagar': { lat: 12.3400, lon: 76.6105 },
+            'Halli Mane, Chamundipuram': { lat: 12.2955, lon: 76.6405 },
+            'Hanumanthu Mess, Mandi Mohalla': { lat: 12.3110, lon: 76.6555 },
+            'Bake House, Kuvempunagar': { lat: 12.2740, lon: 76.6370 },
+            'Meghana Foods, Jayanagar': { lat: 12.2875, lon: 76.6335 },
+            'Momo Cafe, Gokulam': { lat: 12.3290, lon: 76.6210 },
+            'Shanti Sagar, K R Circle': { lat: 12.3085, lon: 76.6540 },
+            'Blue Ocean, Vijayanagar': { lat: 12.3415, lon: 76.6115 },
+            'Gufha Restaurant, Nazarbad': { lat: 12.3020, lon: 76.6605 },
+            'Purohit Restaurant, Kuvempunagar': { lat: 12.2725, lon: 76.6360 },
+            'Domino\'s Pizza, Jayanagar': { lat: 12.2895, lon: 76.6355 },
+            'Subway, Gokulam': { lat: 12.3285, lon: 76.6195 },
+            'Barbeque Nation, Nazarbad': { lat: 12.3010, lon: 76.6610 },
+            'McDonald\'s, Vijayanagar': { lat: 12.3430, lon: 76.6130 },
+            'KFC, Kuvempunagar': { lat: 12.2715, lon: 76.6380 },
+            'Pizza Hut, Jayanagar': { lat: 12.2900, lon: 76.6360 },
+            'Starbucks, Gokulam': { lat: 12.3270, lon: 76.6205 },
+            'Aahar, K R Circle': { lat: 12.3075, lon: 76.6550 },
+            'Adyar Ananda Bhavan, Vijayanagar': { lat: 12.3385, lon: 76.6085 },
+            'Ankitha Restaurant, Kuvempunagar': { lat: 12.2695, lon: 76.6375 },
+            'Indus Valley, Jayanagar': { lat: 12.2860, lon: 76.6340 },
+            'Oasis Restaurant, Nazarbad': { lat: 12.3040, lon: 76.6575 },
+            'Punjabi Dhaba, Mandi Mohalla': { lat: 12.3100, lon: 76.6565 },
+            'Pai Vista, Gandhi Square': { lat: 12.3060, lon: 76.6530 },
+            'Highway 18, Vijayanagar': { lat: 12.3440, lon: 76.6140 },
+            'Lemon Tree, Kuvempunagar': { lat: 12.2735, lon: 76.6385 },
+            'Bistro 11, Gokulam': { lat: 12.3250, lon: 76.6190 },
+            'The Roost, Jayanagar': { lat: 12.2885, lon: 76.6345 },
+            'The Green Hotel, Nazarbad': { lat: 12.3050, lon: 76.6560 },
+            'Ramanashree Restaurant, Kuvempunagar': { lat: 12.2700, lon: 76.6368 },
+            'Chiranjeevi Restaurant, Vijayanagar': { lat: 12.3375, lon: 76.6075 },
+            'Hotel Siddhartha, Nazarbad': { lat: 12.3000, lon: 76.6615 },
+            'Mysore Zoo Cafe, Zoo': { lat: 12.2960, lon: 76.6675 },
+            'Bawarchi Biryani, Kuvempunagar': { lat: 12.2745, lon: 76.6355 },
+            'Chandrappa Mess, Gokulam': { lat: 12.3265, lon: 76.6208 },
+            'Tandoor Palace, Jayanagar': { lat: 12.2855, lon: 76.6330 },
+            'Goli Vada Pav, Vijayanagar': { lat: 12.3450, lon: 76.6150 },
+            'Shree Mahalakshmi Sweets, Nazarbad': { lat: 12.2995, lon: 76.6625 },
+            'Anand Mess, Mandi Mohalla': { lat: 12.3115, lon: 76.6550 },
+            'Hotel Samrat, Kuvempunagar': { lat: 12.2760, lon: 76.6350 },
+            'Irupu Falls Cafe, Gokulam': { lat: 12.3280, lon: 76.6220 },
+            'Food Court, Forum Mall': { lat: 12.3310, lon: 76.6100 },
+            'Prakruthi Veg, Jayanagar': { lat: 12.2905, lon: 76.6365 },
+            'The Yellow Submarine, Vijayanagar': { lat: 12.3460, lon: 76.6160 },
+            'Dolphin Restaurant, Nazarbad': { lat: 12.3030, lon: 76.6580 },
+            'Parampara, Kuvempunagar': { lat: 12.2750, lon: 76.6375 },
+            'Hyderabadi Biryani House, Gokulam': { lat: 12.3245, lon: 76.6185 },
+            'Sagar Hotel, Jayanagar': { lat: 12.2870, lon: 76.6320 },
+            'Annapoorna Mess, Vijayanagar': { lat: 12.3470, lon: 76.6170 },
+            'Ristorante Italiano, Nazarbad': { lat: 12.3025, lon: 76.6600 },
+            'Sri Guru Residency, Kuvempunagar': { lat: 12.2770, lon: 76.6345 },
+            'Biryani Zone, Gokulam': { lat: 12.3235, lon: 76.6175 },
+            'Udupi Bhavan, Jayanagar': { lat: 12.2890, lon: 76.6350 },
+            'New Royal Cafe, Vijayanagar': { lat: 12.3480, lon: 76.6180 },
+            'Hotel Mayura, Nazarbad': { lat: 12.3005, lon: 76.6618 },
+            'Maa Da Dhaba, Kuvempunagar': { lat: 12.2780, lon: 76.6340 },
+            'Burger King, Gokulam': { lat: 12.3225, lon: 76.6165 },
+            'The Green Bistro, Jayanagar': { lat: 12.2850, lon: 76.6310 },
+            'Akshaya Hotel, Vijayanagar': { lat: 12.3490, lon: 76.6190 },
+            'Shalimar Restaurant, Nazarbad': { lat: 12.3015, lon: 76.6610 },
+            'Punjabi Restaurant, Kuvempunagar': { lat: 12.2790, lon: 76.6335 },
+            'Corner House, Gokulam': { lat: 12.3215, lon: 76.6155 },
+            'Swad, Jayanagar': { lat: 12.2910, lon: 76.6370 },
+            'Golden Palace Restaurant, Vijayanagar': { lat: 12.3500, lon: 76.6200 },
+            'Hotel President, Nazarbad': { lat: 12.3045, lon: 76.6570 },
+            'Kamat Yatrinivas, Kuvempunagar': { lat: 12.2800, lon: 76.6330 },
+            'Chakkara Coffee, Gokulam': { lat: 12.3205, lon: 76.6145 },
+            'Annapurna Tiffins, Jayanagar': { lat: 12.2915, lon: 76.6375 },
+            'Swaad, Vijayanagar': { lat: 12.3510, lon: 76.6210 },
+            'Oyster Bay, Nazarbad': { lat: 12.3055, lon: 76.6565 },
+            'Bhojanalaya, Kuvempunagar': { lat: 12.2810, lon: 76.6325 },
+            'Sagar Tiffins, Gokulam': { lat: 12.3195, lon: 76.6135 },
+            'Punjabi Rasoi, Jayanagar': { lat: 12.2920, lon: 76.6380 },
+            'New Shanti Sagar, Vijayanagar': { lat: 12.3520, lon: 76.6220 },
+            'Spring, Nazarbad': { lat: 12.3065, lon: 76.6560 },
+            'Mysore Cafe, Kuvempunagar': { lat: 12.2820, lon: 76.6320 },
+            'The Chef\'s Place, Gokulam': { lat: 12.3185, lon: 76.6125 },
+            'Foodie Point, Jayanagar': { lat: 12.2925, lon: 76.6385 },
+            'Aroma Cafe, Vijayanagar': { lat: 12.3530, lon: 76.6230 },
+            'Hotel Rio, Nazarbad': { lat: 12.3070, lon: 76.6555 },
+            'Roti Ghar, Kuvempunagar': { lat: 12.2830, lon: 76.6315 },
+            'Kalyani Mess, Gokulam': { lat: 12.3175, lon: 76.6115 },
+            'Sri Venkateshwara Mess, Jayanagar': { lat: 12.2930, lon: 76.6390 },
+            'Sri Ganesh Tiffins, Vijayanagar': { lat: 12.3540, lon: 76.6240 },
+            'Durga Hotel, Nazarbad': { lat: 12.3080, lon: 76.6550 },
+            'New Guptha Hotel, Kuvempunagar': { lat: 12.2840, lon: 76.6310 },
+            'Chennai Cafe, Gokulam': { lat: 12.3165, lon: 76.6105 },
+            'Sree Devi Mess, Jayanagar': { lat: 12.2935, lon: 76.6395 },
+            'Sagar Samosa, Vijayanagar': { lat: 12.3550, lon: 76.6250 },
+            'Hotel Govardhan, Nazarbad': { lat: 12.3090, lon: 76.6545 },
+            'Krishna Hotel, Kuvempunagar': { lat: 12.2850, lon: 76.6305 }
+            ,'Nandini Deluxe, Kuvempunagar': { lat: 12.2860, lon: 76.6300 },
+            'Shankari Mess, Kuvempunagar': { lat: 12.2870, lon: 76.6295 },
+            'Chaat Bhavan, Vijayanagar': { lat: 12.3560, lon: 76.6260 },
+            'Coastal Spice, Jayanagar': { lat: 12.2940, lon: 76.6400 } // Total 100
+        };
+
+        // --- ML Model Parameters (Simulated Client-Side Linear Regression) ---
+        const MODEL_COEFFICIENTS = {
+            intercept: 5.0, // Baseline ETA
+            distance_km: 2.5, // 2.5 minutes per km of distance (key factor)
+            prep_time_min: 0.8, // 80% of prep time contributes to ETA
+            delivery_speed_rating: -0.5, // Faster rating reduces time
+            traffic_low: -3.0,
+            traffic_medium: 0.0,
+            traffic_high: 5.0
+        };
+        let MODEL_R2_SCORE = 0.865; // Static confidence score for simulation
+
+        // --- Geo-Location and Distance Calculation Logic ---
+        
+        // Haversine formula to calculate distance between two coordinates in km
+        function haversine(lat1, lon1, lat2, lon2) {
+            const R = 6371; // Radius of the Earth in kilometers
+            const dLat = (lat2 - lat1) * (Math.PI / 180);
+            const dLon = (lon2 - lon1) * (Math.PI / 180);
+            const a = 
+                Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                Math.cos(lat1 * (Math.PI / 180)) * Math.cos(lat2 * (Math.PI / 180)) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+            const distance = R * c; // Distance in km
+            return distance;
+        }
+
+        // NEW: Find the nearest location name from our known list based on lat/lon
+        function getNearestLocationName(lat, lon) {
+            let minDistance = Infinity;
+            let nearestName = "Unknown Location";
+            
+            for (const [name, coords] of Object.entries(MYSORE_LOCATIONS)) {
+                const dist = haversine(lat, lon, coords.lat, coords.lon);
+                if (dist < minDistance) {
+                    minDistance = dist;
+                    nearestName = name;
+                }
+            }
+            return nearestName;
+        }
+
+        // NEW: Live calculation of distance (without full prediction)
+        function calculateAndDisplayDistance() {
+            const userLat = parseFloat(document.getElementById('active_user_lat').value);
+            const userLon = parseFloat(document.getElementById('active_user_lon').value);
+            const restLat = parseFloat(document.getElementById('active_rest_lat').value);
+            const restLon = parseFloat(document.getElementById('active_rest_lon').value);
+
+            if (!isNaN(userLat) && !isNaN(userLon) && !isNaN(restLat) && !isNaN(restLon)) {
+                const dist = haversine(userLat, userLon, restLat, restLon);
+                document.getElementById('distance_km').value = dist.toFixed(2);
+            }
+        }
+
+
+        // Fills the dropdowns with location names
+        function populateLocationDropdowns() {
+            const userSelect = document.getElementById('user_location_name');
+            const restSelect = document.getElementById('rest_location_name');
+
+            // Clear existing options
+            userSelect.innerHTML = '';
+            restSelect.innerHTML = '';
+            
+            // Populate User Pickup Locations (General Areas) - NOW OVER 100
+            Object.keys(MYSORE_LOCATIONS).forEach(location => {
+                const option = document.createElement('option');
+                option.value = location;
+                option.textContent = location;
+                userSelect.appendChild(option);
+            });
+            
+            // Populate Restaurant Destination Locations (100 specific names)
+            Object.keys(RESTAURANT_LOCATIONS).forEach(location => {
+                const option = document.createElement('option');
+                option.value = location;
+                option.textContent = location;
+                restSelect.appendChild(option);
+            });
+            
+            // Set initial default coordinates
+            handleLocationChange('user');
+            handleLocationChange('rest');
+        }
+
+        // Handles location dropdown change event
+        function handleLocationChange(type) {
+            const selectId = `${type}_location_name`;
+            const latId = `active_${type}_lat`;
+            const lonId = `active_${type}_lon`;
+            const displayId = 'current_coord_display';
+            
+            const selectedLocationName = document.getElementById(selectId).value;
+            let coords;
+
+            if (type === 'user') {
+                coords = MYSORE_LOCATIONS[selectedLocationName];
+            } else {
+                coords = RESTAURANT_LOCATIONS[selectedLocationName];
+            }
+
+            if (coords) {
+                document.getElementById(latId).value = coords.lat;
+                document.getElementById(lonId).value = coords.lon;
+            }
+            
+            // Update display message for user location
+            if (type === 'user' && coords) {
+                document.getElementById(displayId).textContent = `Active Coordinates: Lat ${coords.lat.toFixed(4)}, Lon ${coords.lon.toFixed(4)} (Selected: ${selectedLocationName})`;
+                document.getElementById('get-location-btn').textContent = 'OR Use My Current GPS Location'; 
+            }
+
+            // Trigger live distance update
+            calculateAndDisplayDistance();
+        }
+        
+        function getGeolocation() {
+            const latInput = document.getElementById('active_user_lat');
+            const lonInput = document.getElementById('active_user_lon');
+            const display = document.getElementById('current_coord_display');
+            const btn = document.getElementById('get-location-btn');
+            
+            btn.disabled = true;
+            btn.textContent = 'Locating...';
+            displayStatus('Requesting access to your location...', 'info');
+
+            // Helper to update UI with found (or simulated) location
+            const setLocation = (lat, lon, source) => {
+                latInput.value = lat.toFixed(6);
+                lonInput.value = lon.toFixed(6);
+                
+                // Find nearest known location name
+                const nearestName = getNearestLocationName(lat, lon);
+                
+                btn.textContent = 'Location Found!';
+                btn.disabled = false;
+                display.textContent = `Active Coordinates: Lat ${lat.toFixed(6)}, Lon ${lon.toFixed(6)} (${source} - Detected near: ${nearestName})`;
+                displayStatus(`Location set: Near ${nearestName} (${source}).`, 'success');
+
+                // Trigger live distance update
+                calculateAndDisplayDistance();
+            };
+
+            // Fallback Simulation Logic
+            const simulateLocation = () => {
+                // Pick a random Mysore location to simulate being there
+                const keys = Object.keys(MYSORE_LOCATIONS);
+                const randomKey = keys[Math.floor(Math.random() * keys.length)];
+                const coords = MYSORE_LOCATIONS[randomKey];
+                
+                // Add slight jitter to make it look like raw GPS data
+                const jitterLat = coords.lat + (Math.random() - 0.5) * 0.002;
+                const jitterLon = coords.lon + (Math.random() - 0.5) * 0.002;
+                
+                // Update UI to reflect we are using a fallback
+                setTimeout(() => {
+                     setLocation(jitterLat, jitterLon, "Simulated GPS");
+                     displayStatus('Real GPS blocked. Using simulated location for demo.', 'warning');
+                }, 1000);
+            };
+
+            if (!navigator.geolocation) {
+                simulateLocation();
+                return;
+            }
+
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    const lat = position.coords.latitude;
+                    const lon = position.coords.longitude;
+                    setLocation(lat, lon, "Live GPS");
+                },
+                (error) => {
+                    console.warn("Geolocation access failed:", error.message); 
+                    // If permission denied (common in iframes) or timeout, use simulation
+                    simulateLocation();
+                },
+                { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 }
+            );
+        }
+
+        // --- Chart/UI Helper Variables & Functions (Unchanged) ---
+        let barChartInstance;
+        let lineChartInstance;
+        
+        function wrapLabels(labels) {
+            return labels.map(label => {
+                if (label.length > 16) {
+                    const words = label.split(' ');
+                    let wrapped = [];
+                    let currentLine = '';
+                    words.forEach(word => {
+                        if ((currentLine + ' ' + word).length < 16) {
+                            currentLine += (currentLine === '' ? '' : ' ') + word;
+                        } else {
+                            if (currentLine !== '') wrapped.push(currentLine);
+                            currentLine = word;
+                        }
+                    });
+                    if (currentLine !== '') wrapped.push(currentLine);
+                    return wrapped.length > 0 ? wrapped : label;
+                }
+                return label;
+            });
+        }
+        
+        function initCharts(segmentKey) {
+            const ctxBar = document.getElementById('barChart').getContext('2d');
+            const ctxLine = document.getElementById('lineChart').getContext('2d');
+            const data = REPORT_DATA.metrics[segmentKey];
+
+            const barLabels = wrapLabels(['Target Efficiency Score', 'Actual Performance Index']);
+
+            if (barChartInstance) barChartInstance.destroy();
+            if (lineChartInstance) lineChartInstance.destroy();
+
+            barChartInstance = new Chart(ctxBar, {
+                type: 'bar',
+                data: {
+                    labels: barLabels,
+                    datasets: [
+                        {
+                            label: 'Metrics Value',
+                            data: [data.metric1[3], data.metric2[3]], 
+                            backgroundColor: ['#3b82f6', '#10b981'], 
+                            borderRadius: 6,
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                title: (context) => context[0].label.replace(/,/g, ' '),
+                                label: (context) => ` Value: ${context.parsed.y}`
+                            }
+                        }
+                    },
+                    scales: {
+                        y: { beginAtZero: true },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+
+            lineChartInstance = new Chart(ctxLine, {
+                type: 'line',
+                data: {
+                    labels: ['Q1', 'Q2', 'Q3', 'Q4'],
+                    datasets: [
+                        {
+                            label: `Trend for Segment ${segmentKey}`,
+                            data: data.trend,
+                            borderColor: '#ef4444', 
+                            backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                            fill: true,
+                            tension: 0.3
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: true, position: 'top' },
+                        tooltip: {
+                            callbacks: {
+                                label: (context) => `${context.dataset.label}: ${context.parsed.y}`
+                            }
+                        }
+                    },
+                    scales: {
+                        y: { beginAtZero: false },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+        }
+        
+        function updateCharts(segmentKey) {
+            const data = REPORT_DATA.metrics[segmentKey];
+            
+            if (barChartInstance && lineChartInstance) {
+                const barData = barChartInstance.data.datasets[0];
+                const lineData = lineChartInstance.data.datasets[0];
+                
+                barData.data = [data.metric1[3], data.metric2[3]];
+                lineData.data = data.trend;
+                lineData.label = `Trend for Segment ${segmentKey}: ${data.label}`;
+
+                barChartInstance.update();
+                lineChartInstance.update();
+                
+                document.getElementById('update-status').textContent = `Chart updated for ${data.label}.`;
+            } else {
+                 initCharts(segmentKey);
+            }
+        }
+        
+        function handleNavClick(event) {
+            event.preventDefault();
+            const targetId = event.target.getAttribute('data-section');
+            const targetElement = document.getElementById(targetId);
+
+            document.querySelectorAll('.section-content').forEach(section => {
+                section.classList.add('hidden');
+            });
+
+            if (targetElement) {
+                targetElement.classList.remove('hidden');
+                targetElement.scrollIntoView({ behavior: 'smooth' });
+            }
+
+            document.querySelectorAll('.nav-link').forEach(link => {
+                link.classList.remove('text-blue-600', 'font-bold');
+                link.classList.add('text-gray-600', 'font-medium');
+            });
+            event.target.classList.add('text-blue-600', 'font-bold');
+            event.target.classList.remove('text-gray-600', 'font-medium');
+        }
+        
+        function handleStageClick(event) {
+            const stageElement = event.currentTarget;
+            const stageKey = stageElement.getAttribute('data-stage');
+            const stageDetail = REPORT_DATA.analysis[stageKey];
+            
+            document.getElementById('stage-title').textContent = stageDetail.title;
+            document.getElementById('stage-description').textContent = stageDetail.description;
+
+            document.querySelectorAll('.stage-item').forEach(item => {
+                item.classList.remove('bg-blue-100', 'font-bold', 'border-2', 'border-blue-500');
+                item.classList.add('bg-gray-100', 'font-medium');
+                item.querySelector('p:first-child').classList.remove('text-blue-800');
+                item.querySelector('p:first-child').classList.add('text-gray-800');
+            });
+            
+            stageElement.classList.remove('bg-gray-100', 'font-medium');
+            stageElement.classList.add('bg-blue-100', 'font-bold', 'border-2', 'border-blue-500');
+            stageElement.querySelector('p:first-child').classList.remove('text-gray-800');
+            stageElement.querySelector('p:first-child').classList.add('text-blue-800');
+        }
+
+        // --- Shared Fetch and Status Helpers (Unchanged) ---
+
+        async function fetchWithRetry(url, options = {}, retries = 0) {
+            for (let i = 0; i < MAX_RETRIES; i++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (!response.ok) {
+                        const errorBody = await response.json().catch(() => ({ detail: response.statusText }));
+                        throw new Error(`HTTP error! Status: ${response.status}. Detail: ${errorBody.detail || 'Unknown error'}`);
+                    }
+                    return response;
+                } catch (error) {
+                    if (i < MAX_RETRIES - 1) {
+                        // Exponential backoff with jitter
+                        const delay = Math.pow(2, i) * 1000 + Math.random() * 500;
+                        await new Promise(resolve => setTimeout(resolve, delay));
+                    } else {
+                        throw error;
+                    }
+                }
+            }
+        }
+        
+        // Helper to display status or error messages in the ML form area
+        function displayStatus(message, type = 'info') {
+            const statusBox = document.getElementById('status-message');
+            statusBox.textContent = message;
+            statusBox.className = 'mt-4 p-3 rounded-md'; 
+            statusBox.classList.remove('hidden');
+
+            if (type === 'success') {
+                statusBox.classList.add('bg-green-100', 'text-green-800');
+            } else if (type === 'error') {
+                statusBox.classList.add('bg-red-100', 'text-red-800');
+            } else if (type === 'warning') {
+                statusBox.classList.add('bg-yellow-100', 'text-yellow-800');
+            } else {
+                statusBox.classList.add('bg-blue-100', 'text-blue-800');
+            }
+        }
+        
+        // --- GEMINI LLM API Logic (Unchanged) ---
+
+        async function callGeminiApi(systemPrompt, userQuery) {
+            const payload = {
+                contents: [{ parts: [{ text: userQuery }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+                tools: [{ "google_search": {} }],
+            };
+            
+            const url = `${GEMINI_API_URL}?key=${GEMINI_API_KEY}`;
+
+            const response = await fetchWithRetry(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            
+            const result = await response.json();
+            const text = result.candidates?.[0]?.content?.parts?.[0]?.text || "Generation failed: Model returned no text.";
+            
+            return { text };
+        }
+
+        async function handleDraftEmail() {
+            const btn = document.getElementById('draft-email-btn');
+            const spinner = btn.querySelector('.loading-spinner');
+            const outputDiv = document.getElementById('email-draft-output');
+            const outputContent = document.getElementById('draft-content');
+            const conclusionText = REPORT_DATA.summary.conclusion.replace(/\*\*/g, ''); 
+
+            // Disable button and show loading state
+            btn.disabled = true;
+            spinner.classList.remove('hidden');
+            outputDiv.classList.add('hidden');
+            outputContent.textContent = '';
+            btn.querySelector('span:last-child').textContent = 'Drafting...';
+            outputDiv.classList.remove('bg-red-100', 'border-red-500');
+
+
+            const systemPrompt = "You are an executive assistant. Draft a professional email to the leadership team summarizing the following core conclusion. Make the subject line concise and action-oriented. The email body must be under 100 words. Format the output with Subject, To, From, and Body sections separated by newlines.";
+            const userQuery = `Core Conclusion: ${conclusionText}`;
+
+            try {
+                const { text } = await callGeminiApi(systemPrompt, userQuery);
+                
+                outputContent.textContent = text;
+                outputDiv.classList.remove('hidden');
+                
+            } catch (error) {
+                outputContent.textContent = `Error drafting email: ${error.message}. The Gemini API may be unavailable or hit a rate limit.`;
+                outputDiv.classList.remove('hidden');
+                outputDiv.classList.add('bg-red-100', 'border-red-500');
+                console.error('Gemini Email Draft Error:', error);
+            } finally {
+                // Restore button state
+                btn.disabled = false;
+                spinner.classList.add('hidden');
+                btn.querySelector('span:last-child').textContent = '✨ Draft Email Summary';
+            }
+        }
+
+        async function handleGenerateImplication() {
+            const btn = document.getElementById('generate-implication-btn');
+            const spinner = btn.querySelector('.loading-spinner');
+            const outputDiv = document.getElementById('implication-output');
+            const outputContent = document.getElementById('implication-content');
+            const findingText = document.getElementById('finding-text').textContent;
+
+            // Disable button and show loading state
+            btn.disabled = true;
+            spinner.classList.remove('hidden');
+            outputDiv.classList.add('hidden');
+            outputContent.textContent = '';
+            btn.querySelector('span:last-child').textContent = 'Analyzing...';
+            outputDiv.classList.remove('bg-red-100', 'border-red-500');
+
+
+            const systemPrompt = "Act as a strategic risk analyst. Analyze the provided qualitative research finding and generate a plausible, single-paragraph strategic implication or counter-argument that challenges the primary conclusion or suggests an alternative interpretation. The output must start with a bold title (e.g., 'Alternative Implication: Focus on Infrastructure').";
+            const userQuery = `Qualitative Finding: ${findingText}`;
+
+            try {
+                const { text } = await callGeminiApi(systemPrompt, userQuery);
+                
+                // Use innerHTML to respect markdown bolding/formatting from the LLM
+                outputContent.innerHTML = text; 
+                outputDiv.classList.remove('hidden');
+                
+            } catch (error) {
+                outputContent.textContent = `Error generating implication: ${error.message}. The Gemini API may be unavailable or hit a rate limit.`;
+                outputDiv.classList.remove('hidden');
+                outputDiv.classList.add('bg-red-100', 'border-red-500');
+                console.error('Gemini Implication Error:', error);
+            } finally {
+                // Restore button state
+                btn.disabled = false;
+                spinner.classList.add('hidden');
+                btn.querySelector('span:last-child').textContent = '✨ Generate Strategic Implication';
+            }
+        }
+
+
+        // --- CLIENT-SIDE ML Logic (Updated to use hidden coordinate fields) ---
+
+        function simulatePrediction(data) {
+            // Unpack coefficients
+            const { intercept, distance_km, prep_time_min, delivery_speed_rating } = MODEL_COEFFICIENTS;
+            const trafficLevel = data.traffic_level;
+
+            // 1. Core Linear Model Calculation
+            let predicted_eta = intercept;
+            // Uses calculated distance:
+            predicted_eta += data.calculated_distance * distance_km; 
+            predicted_eta += data.prep_time_min * prep_time_min;
+            predicted_eta += (10 - data.delivery_speed_rating) * delivery_speed_rating; // Subtracts, as rating is speed (higher=faster=lower time)
+
+            // 2. Traffic Adjustment
+            let traffic_modifier = MODEL_COEFFICIENTS[`traffic_${trafficLevel}`] || 0;
+            predicted_eta += traffic_modifier;
+
+            // 3. Heuristic Weather Adjustment and Messaging
+            let weather_message = "";
+            
+            if (data.weather_desc.toLowerCase().includes('rain') || data.weather_desc.toLowerCase().includes('snow')) {
+                predicted_eta *= 1.15; // 15% delay for bad weather
+                weather_message = "Adjusted for inclement weather (rain/snow). ";
+            } else if (data.weather_desc.toLowerCase().includes('wind') && predicted_eta > 20) {
+                predicted_eta *= 1.05; // 5% delay for high wind on longer trips
+                weather_message = "Slight adjustment for windy conditions. ";
+            } else if (data.weather_desc.toLowerCase().includes('clear')) {
+                predicted_eta *= 0.95; // 5% speed-up for excellent conditions
+                weather_message = "Optimized for clear conditions. ";
+            }
+            
+            // Final message now explicitly lists all major factors
+            let final_message = weather_message + "Prediction based on Haversine distance, preparation time, traffic level, and delivery speed rating.";
+
+
+            // 4. Ensure ETA is non-negative and has a minimum
+            predicted_eta = Math.max(5.0, predicted_eta);
+            
+            return {
+                predicted_eta_min: predicted_eta,
+                confidence_score: MODEL_R2_SCORE,
+                message: final_message,
+                calculated_distance: data.calculated_distance
+            };
+        }
+
+        async function handlePrediction(event) {
+            event.preventDefault();
+            const predictButton = document.getElementById('predict-button');
+            const outputDiv = document.getElementById('prediction-output');
+            
+            predictButton.disabled = true;
+            predictButton.textContent = 'Predicting...';
+            outputDiv.classList.add('hidden');
+            document.getElementById('distance_km').value = 0.0;
+            displayStatus('Calculating distance and running client-side ML simulation...', 'info');
+
+            try {
+                // 1. Retrieve the active coordinates from the hidden fields
+                const userLat = parseFloat(document.getElementById('active_user_lat').value);
+                const userLon = parseFloat(document.getElementById('active_user_lon').value);
+                const restLat = parseFloat(document.getElementById('active_rest_lat').value);
+                const restLon = parseFloat(document.getElementById('active_rest_lon').value);
+                
+                if (isNaN(userLat) || isNaN(userLon) || isNaN(restLat) || isNaN(restLon)) {
+                    throw new Error("Location coordinates are missing or invalid. Please select locations.");
+                }
+
+                // 2. Calculate Distance
+                const calculatedDistance = haversine(userLat, userLon, restLat, restLon);
+                
+                // 3. Gather form data (non-location based)
+                const prepTime = parseFloat(document.getElementById('prep_time_min').value);
+                const speedRating = parseInt(document.getElementById('delivery_speed_rating').value);
+                const trafficLevel = document.getElementById('traffic_level').value;
+                const weatherDesc = document.getElementById('weather_desc').value;
+
+                
+                // Update UI with calculated distance
+                document.getElementById('distance_km').value = calculatedDistance.toFixed(2);
+                
+                // 4. Validate other inputs
+                if (prepTime < 0 || speedRating < 1 || speedRating > 10) {
+                    throw new Error('Please ensure Preparation Time (min) is non-negative and Speed Rating is between 1 and 10.');
+                }
+                
+                const data = {
+                    calculated_distance: calculatedDistance,
+                    prep_time_min: prepTime,
+                    delivery_speed_rating: speedRating,
+                    traffic_level: trafficLevel,
+                    weather_desc: weatherDesc
+                };
+
+                // SIMULATED ASYNC DELAY
+                await new Promise(resolve => setTimeout(resolve, 500)); 
+
+                // 5. Call the client-side prediction function
+                const result = simulatePrediction(data);
+                
+                document.getElementById('predicted-time').textContent = result.predicted_eta_min.toFixed(1);
+                document.getElementById('predicted-confidence').textContent = (result.confidence_score * 100).toFixed(1);
+                document.getElementById('distance-used').textContent = result.calculated_distance.toFixed(2);
+                document.getElementById('prediction-message').textContent = result.message;
+                
+                outputDiv.classList.remove('hidden');
+                displayStatus('Prediction successful! (Client-Side Geo-Simulation)', 'success');
+
+            } catch (error) {
+                console.error('Prediction failed:', error);
+                displayStatus(`Prediction Failed: ${error.message || 'Internal simulation error.'}`, 'error');
+            } finally {
+                predictButton.disabled = false;
+                predictButton.textContent = 'Predict ETA';
+            }
+        }
+
+        async function handleRetrain() {
+            const retrainButton = document.getElementById('retrain-button');
+            
+            retrainButton.disabled = true;
+            retrainButton.textContent = 'Retraining...';
+            displayStatus('Simulating model retraining. New R² score will be slightly varied.', 'info');
+
+            try {
+                // SIMULATED ASYNC DELAY
+                await new Promise(resolve => setTimeout(resolve, 1500)); 
+                
+                // Simulate a slight variation in the new R2 score
+                const new_r2 = (Math.random() * (0.91 - 0.85) + 0.85); // between 0.85 and 0.91
+                MODEL_R2_SCORE = new_r2;
+
+                displayStatus(`Retraining simulation complete! New R² score: ${new_r2.toFixed(4)}.`, 'success');
+                document.getElementById('predicted-confidence').textContent = (new_r2 * 100).toFixed(1);
+
+            } catch (error) {
+                console.error('Retraining failed:', error);
+                displayStatus(`Retraining Simulation Failed: ${error.message || 'Unknown simulation error.'}`, 'error');
+            } finally {
+                retrainButton.disabled = false;
+                retrainButton.textContent = '(Simulate) Retrain Model';
+            }
+        }
+
+
+        // --- Setup & Initialization ---
+        function setupEventListeners() {
+            document.querySelectorAll('.nav-link').forEach(link => {
+                link.addEventListener('click', handleNavClick);
+            });
+            
+            document.querySelectorAll('.stage-item').forEach(item => {
+                item.addEventListener('click', handleStageClick);
+            });
+
+            // Dashboard Chart Selector
+            const metricSelector = document.getElementById('metric-selector');
+            if (metricSelector) {
+                metricSelector.addEventListener('change', (e) => updateCharts(e.target.value));
+                updateCharts(metricSelector.value); 
+            }
+            
+            // NEW: Location Dropdown Handlers
+            document.getElementById('user_location_name').addEventListener('change', () => handleLocationChange('user'));
+            document.getElementById('rest_location_name').addEventListener('change', () => handleLocationChange('rest'));
+            
+            // GPS Button Handler
+            document.getElementById('get-location-btn').addEventListener('click', getGeolocation);
+
+            // ETA Predictor Form Handlers 
+            document.getElementById('prediction-form').addEventListener('submit', handlePrediction);
+            document.getElementById('retrain-button').addEventListener('click', handleRetrain);
+            
+            // GEMINI LLM Feature Handlers
+            document.getElementById('draft-email-btn').addEventListener('click', handleDraftEmail);
+            document.getElementById('generate-implication-btn').addEventListener('click', handleGenerateImplication);
+        }
+
+        window.onload = () => {
+            // Load static summary data
+            document.getElementById('stat-total').textContent = REPORT_DATA.summary.statTotal;
+            document.getElementById('stat-growth').textContent = REPORT_DATA.summary.statGrowth;
+            document.getElementById('stat-confidence').textContent = REPORT_DATA.summary.statConfidence;
+            document.getElementById('stat-risk').textContent = REPORT_DATA.summary.statRisk;
+            document.getElementById('core-conclusion-text').innerHTML = REPORT_DATA.summary.conclusion;
+
+            // Initialize location data and event listeners
+            populateLocationDropdowns(); // Fills dropdowns and sets initial hidden coords
+            initCharts('A'); 
+            setupEventListeners();
+            
+            // Initialize predictor confidence score
+            document.getElementById('predicted-confidence').textContent = (MODEL_R2_SCORE * 100).toFixed(1);
+
+            // Ensure the initial section is visible
+            const initialLink = document.querySelector('.nav-link[data-section="summary"]');
+            if (initialLink) {
+                 initialLink.classList.add('text-blue-600', 'font-bold');
+                 initialLink.classList.remove('text-gray-600', 'font-medium');
+            }
+            
+            // Set initial stage detail for Analysis section
+            handleStageClick({ currentTarget: document.querySelector('.stage-item[data-stage="stage1"]') });
+        };
+
+    </script>
+</body>
+</html>
